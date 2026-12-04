@@ -1,26 +1,241 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-robin-navy: #0f3d8a;
+  --color-robin-blue: #0088eb;
+  --color-robin-sky: #38bdf8;
+  --color-robin-ink: #0b1b3a;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f4f7fc;
+  color: #0b1b3a;
+}
+
+/* ================================================================== */
+/* Robin Brand Motion & Verification Effects                          */
+/* ================================================================== */
+
+/* --- Glowing ray running around the top badge border --- */
+@property --glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes glow-spin {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+.glow-badge {
+  position: relative;
+  isolation: isolate;
+}
+.glow-badge::before,
+.glow-badge::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--glow-angle),
+    transparent 0deg,
+    transparent 235deg,
+    rgba(56, 189, 248, 0.2) 265deg,
+    #38bdf8 320deg,
+    #ffffff 352deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: glow-spin 3.4s linear infinite;
+}
+.glow-badge::after {
+  padding: 3px;
+  filter: blur(8px);
+  opacity: 0.9;
+  z-index: -1;
+}
+
+/* --- Subtle starfield / grid backdrop for Robin Navy hero --- */
+.robin-hero-bg {
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 0%, rgba(0, 136, 235, 0.35), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 85% 15%, rgba(56, 189, 248, 0.22), transparent 60%),
+    linear-gradient(160deg, #07132b 0%, #0f3d8a 58%, #0a265c 100%);
+}
+
+.robin-grid-overlay {
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* --- Panel & Row Entrances --- */
+@keyframes vf-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vf-panel-in {
+  animation: vf-panel-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vf-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.vf-row {
+  animation: vf-row-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+}
+
+/* --- Scan Beam (Active while verifying against Robin API) --- */
+@keyframes vf-sweep {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+.vf-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 136, 235, 0) 0%,
+    rgba(0, 136, 235, 0.08) 60%,
+    rgba(56, 189, 248, 0.32) 100%
+  );
+  animation: vf-sweep 1.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.vf-beam::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #38bdf8 18%, #ffffff 50%, #38bdf8 82%, transparent);
+  box-shadow: 0 0 16px 3px rgba(56, 189, 248, 0.85), 0 0 36px 8px rgba(0, 136, 235, 0.45);
+}
+
+/* --- Verification Stamp Slam --- */
+@keyframes vf-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-22deg) scale(2.4);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(0.92);
+  }
+  80% {
+    transform: rotate(-8deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+.vf-stamp {
+  animation: vf-stamp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+/* --- Verified Card Halo & Shine --- */
+@keyframes vf-card-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 24px rgba(16, 185, 129, 0);
+  }
+}
+.vf-card-glow {
+  animation: vf-card-glow 1.4s ease-out 0.2s 2;
+}
+
+@keyframes vf-shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+.vf-shine {
+  position: relative;
+  overflow: hidden;
+}
+.vf-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  animation: vf-shine 2.8s ease-in-out 1s infinite;
+}
+
+/* --- Live Connection Pulse --- */
+@keyframes vf-halo {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(56, 189, 248, 0);
+  }
+}
+.vf-halo {
+  border-radius: 9999px;
+  animation: vf-halo 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glow-badge::before,
+  .glow-badge::after,
+  .vf-panel-in,
+  .vf-row,
+  .vf-beam,
+  .vf-stamp,
+  .vf-card-glow,
+  .vf-shine::after,
+  .vf-halo {
+    animation: none;
+  }
 }
