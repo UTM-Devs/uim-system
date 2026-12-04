@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { getAllSubmissions, saveSubmission, type InternshipSubmission } from "@/lib/internship-store";
+import {
+  clearAllSubmissions,
+  getAllSubmissions,
+  saveSubmission,
+  type InternshipSubmission,
+} from "@/lib/internship-store";
 import { verifyInternshipLetterWithRobin } from "@/lib/robin-client";
 
 export async function GET() {
@@ -28,7 +33,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Call Robin Public API v1 (/api/v1/verify)
     const verifyResult = await verifyInternshipLetterWithRobin({
       letterId: letterId || undefined,
       hash: pdfHash || undefined,
@@ -60,6 +64,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ submission, verifyResult }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to verify internship letter";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  try {
+    await clearAllSubmissions();
+    return NextResponse.json({ cleared: true });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to clear submissions";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

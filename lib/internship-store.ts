@@ -65,3 +65,17 @@ export async function updateSubmissionById(
   await fs.writeFile(DATA_FILE, JSON.stringify(list, null, 2), "utf-8");
   return updatedItem;
 }
+
+export async function deleteSubmissionById(id: string): Promise<boolean> {
+  const list = await getAllSubmissions();
+  const filtered = list.filter((item) => item.id !== id);
+  if (filtered.length === list.length) return false;
+
+  await fs.writeFile(DATA_FILE, JSON.stringify(filtered, null, 2), "utf-8");
+  return true;
+}
+
+export async function clearAllSubmissions(): Promise<void> {
+  await ensureDataFile();
+  await fs.writeFile(DATA_FILE, "[]", "utf-8");
+}

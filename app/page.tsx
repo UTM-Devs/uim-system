@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -93,6 +94,8 @@ export default function UIMPortalPage() {
   const [submissions, setSubmissions] = useState<InternshipSubmission[]>([]);
   const [loadingSubmissions, setLoadingSubmissions] = useState(true);
   const [reverifyingId, setReverifyingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [clearingAll, setClearingAll] = useState(false);
 
   // Student Submission Form States
   const [studentId, setStudentId] = useState("");
@@ -244,6 +247,31 @@ export default function UIMPortalPage() {
     }
   };
 
+  const handleDeleteSubmission = async (id: string) => {
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/internships/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setSubmissions((prev) => prev.filter((item) => item.id !== id));
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (submissions.length === 0) return;
+    setClearingAll(true);
+    try {
+      const res = await fetch("/api/internships", { method: "DELETE" });
+      if (res.ok) {
+        setSubmissions([]);
+      }
+    } finally {
+      setClearingAll(false);
+    }
+  };
+
   const handleCopyAndUseLetter = (id: string, empName?: string, role?: string | null) => {
     navigator.clipboard?.writeText(id);
     setCopiedId(id);
@@ -312,48 +340,45 @@ export default function UIMPortalPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f7fc] text-[#0b1b3a]">
-      {/* Robin Brand Hero Header */}
-      <header className="robin-hero-bg relative overflow-hidden text-white border-b border-sky-400/20">
+      {/* Sticky Robin Brand Header */}
+      <header className="sticky top-0 z-40 robin-hero-bg overflow-hidden text-white border-b border-sky-400/20 shadow-lg shadow-slate-950/15 backdrop-blur-md">
         <div className="robin-grid-overlay absolute inset-0 pointer-events-none opacity-60" />
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-6 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             {/* Title & Glowing Robin Badge */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: SPRING_EASE }}
-              className="space-y-2.5"
+              transition={{ duration: 0.6, ease: SPRING_EASE }}
+              className="space-y-1"
             >
               <div className="inline-flex items-center gap-2">
-                <span className="glow-badge rounded-full bg-[#0b1b3a]/90 px-3.5 py-1 text-xs font-semibold tracking-wide text-sky-300 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-[#38bdf8]" />
+                <span className="glow-badge rounded-full bg-[#0b1b3a]/90 px-3 py-0.5 text-[11px] font-semibold tracking-wide text-sky-300 flex items-center gap-1.5">
+                  <Sparkles className="h-3 w-3 text-[#38bdf8]" />
                   UIM SYSTEM • ROBIN API v1
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-xs text-sky-200/80">
+                <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-sky-200/80">
                   Cardano Verifiable Credentials
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
                 University Internship Management Portal
               </h1>
-              <p className="text-xs sm:text-sm text-sky-100/75 max-w-2xl">
-                Automated student internship completion &amp; cryptographic service letter verification powered by Robin&apos;s REST API.
-              </p>
             </motion.div>
 
             {/* Live Robin API Status Pill */}
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: SPRING_EASE }}
-              className="flex items-center justify-between sm:justify-start gap-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3 shadow-lg"
+              transition={{ duration: 0.5, delay: 0.08, ease: SPRING_EASE }}
+              className="flex items-center justify-between sm:justify-start gap-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2 shadow-md"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div className="relative flex items-center justify-center">
                   <span
-                    className={`h-3 w-3 rounded-full ${
+                    className={`h-2.5 w-2.5 rounded-full ${
                       checkingApi
                         ? "bg-amber-400 animate-pulse"
                         : robinStatus?.connected
@@ -370,7 +395,7 @@ export default function UIMPortalPage() {
                       ? `Connected: ${robinStatus.company?.name}`
                       : "Robin API Disconnected"}
                   </div>
-                  <div className="text-[11px] text-sky-200/80 flex items-center gap-1.5 mt-0.5">
+                  <div className="text-[11px] text-sky-200/80 flex items-center gap-1">
                     <KeyRound className="h-3 w-3 text-sky-300" />
                     {robinStatus?.connected
                       ? `${robinStatus.key?.name} (${robinStatus.key?.scopes.join(", ")})`
@@ -392,8 +417,8 @@ export default function UIMPortalPage() {
             </motion.div>
           </div>
 
-          {/* Animated Pill Navigation Bar (Gooey-inspired layoutId transition) */}
-          <nav className="flex flex-wrap gap-2 pt-1">
+          {/* Animated Pill Navigation Bar */}
+          <nav className="flex flex-wrap gap-2">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -402,7 +427,7 @@ export default function UIMPortalPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                  className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
                     isActive ? "text-[#0f3d8a]" : "text-sky-100/80 hover:text-white"
                   }`}
                 >
@@ -810,19 +835,34 @@ export default function UIMPortalPage() {
                       Student Internship Verification Registry
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Click &ldquo;Re-Verify&rdquo; on any row to query Robin&apos;s live Cardano state for revocations.
+                      Re-verify live Cardano state for revocations or remove entries from the registry.
                     </p>
                   </div>
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    type="button"
-                    onClick={() => void loadSubmissions()}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-full px-4 py-2 hover:bg-slate-50 transition-colors"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5 text-[#0088eb]" />
-                    Refresh List
-                  </motion.button>
+                  <div className="flex items-center gap-2">
+                    {submissions.length > 0 && (
+                      <motion.button
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.97 }}
+                        type="button"
+                        disabled={clearingAll}
+                        onClick={() => void handleClearAll()}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold border border-red-200 bg-red-50/70 text-red-700 hover:bg-red-600 hover:text-white rounded-full px-4 py-2 disabled:opacity-50 transition-colors"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {clearingAll ? "Clearing..." : "Clear All"}
+                      </motion.button>
+                    )}
+                    <motion.button
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => void loadSubmissions()}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-full px-4 py-2 hover:bg-slate-50 transition-colors"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 text-[#0088eb]" />
+                      Refresh List
+                    </motion.button>
+                  </div>
                 </div>
 
                 {loadingSubmissions ? (
@@ -842,7 +882,7 @@ export default function UIMPortalPage() {
                           <th className="py-3.5 px-5 font-semibold">Company &amp; Role</th>
                           <th className="py-3.5 px-5 font-semibold">Robin Letter ID</th>
                           <th className="py-3.5 px-5 font-semibold">Verification Status</th>
-                          <th className="py-3.5 px-5 font-semibold text-right">Live Check</th>
+                          <th className="py-3.5 px-5 font-semibold text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -880,22 +920,37 @@ export default function UIMPortalPage() {
                                 {sub.verificationMessage}
                               </p>
                             </td>
-                            <td className="py-4 px-5 text-right">
-                              <motion.button
-                                whileHover={{ scale: 1.04 }}
-                                whileTap={{ scale: 0.96 }}
-                                type="button"
-                                disabled={reverifyingId === sub.id}
-                                onClick={() => void handleReverify(sub.id)}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 hover:bg-[#0088eb] text-[#0f3d8a] hover:text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors"
-                              >
-                                <RefreshCw
-                                  className={`h-3 w-3 ${
-                                    reverifyingId === sub.id ? "animate-spin" : ""
-                                  }`}
-                                />
-                                {reverifyingId === sub.id ? "Checking..." : "Re-Verify"}
-                              </motion.button>
+                            <td className="py-4 px-5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-2">
+                                <motion.button
+                                  whileHover={{ scale: 1.04 }}
+                                  whileTap={{ scale: 0.96 }}
+                                  type="button"
+                                  disabled={reverifyingId === sub.id}
+                                  onClick={() => void handleReverify(sub.id)}
+                                  className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 hover:bg-[#0088eb] text-[#0f3d8a] hover:text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors"
+                                >
+                                  <RefreshCw
+                                    className={`h-3 w-3 ${
+                                      reverifyingId === sub.id ? "animate-spin" : ""
+                                    }`}
+                                  />
+                                  {reverifyingId === sub.id ? "Checking..." : "Re-Verify"}
+                                </motion.button>
+
+                                <motion.button
+                                  whileHover={{ scale: 1.04 }}
+                                  whileTap={{ scale: 0.96 }}
+                                  type="button"
+                                  disabled={deletingId === sub.id}
+                                  onClick={() => void handleDeleteSubmission(sub.id)}
+                                  title="Remove submission"
+                                  className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/80 hover:bg-red-600 text-red-700 hover:text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                  {deletingId === sub.id ? "..." : "Remove"}
+                                </motion.button>
+                              </div>
                             </td>
                           </tr>
                         ))}
