@@ -81,6 +81,29 @@ async function computeFileSha256(file: File): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Extracts a Robin Letter UUID from the PDF filename or uncompressed PDF text/metadata.
+ */
+async function extractLetterUuidFromPdf(file: File): Promise<string | null> {
+  const uuidRegex = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
+
+  // 1. Check filename first
+  const nameMatch = file.name.match(uuidRegex);
+  if (nameMatch) return nameMatch[0].toLowerCase();
+
+  // 2. Scan raw PDF bytes/ASCII text (covers embedded verify URLs, metadata, and uncompressed text)
+  try {
+    const buffer = await file.arrayBuffer();
+    const text = new TextDecoder("latin1").decode(buffer);
+    const bodyMatch = text.match(uuidRegex);
+    if (bodyMatch) return bodyMatch[0].toLowerCase();
+  } catch {
+    // Ignore decode errors
+  }
+
+  return null;
+}
+
 const SPRING_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function UIMPortalPage() {
@@ -105,6 +128,7 @@ export default function UIMPortalPage() {
   const [internshipRole, setInternshipRole] = useState("");
   const [durationMonths, setDurationMonths] = useState(6);
   const [letterId, setLetterId] = useState("");
+  const [autoDetectedSource, setAutoDetectedSource] = useState<"uuid" | "hash" | null>(null);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [computedHash, setComputedHash] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -181,9 +205,21 @@ export default function UIMPortalPage() {
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
     setPdfFile(file);
+    setAutoDetectedSource(null);
+
     if (file) {
-      const hash = await computeFileSha256(file);
+      const [hash, extractedUuid] = await Promise.all([
+        computeFileSha256(file),
+        extractLetterUuidFromPdf(file),
+      ]);
       setComputedHash(hash);
+
+      if (extractedUuid) {
+        setLetterId(extractedUuid);
+        setAutoDetectedSource("uuid");
+      } else {
+        setAutoDetectedSource("hash");
+      }
     } else {
       setComputedHash("");
     }
@@ -222,6 +258,7 @@ export default function UIMPortalPage() {
       setCompanyName("");
       setInternshipRole("");
       setLetterId("");
+      setAutoDetectedSource(null);
       setPdfFile(null);
       setComputedHash("");
       await loadSubmissions();
@@ -276,6 +313,7 @@ export default function UIMPortalPage() {
     navigator.clipboard?.writeText(id);
     setCopiedId(id);
     setLetterId(id);
+    setAutoDetectedSource(null);
     if (empName && !studentName) setStudentName(empName);
     if (role && !internshipRole) setInternshipRole(role);
     if (robinStatus?.company?.name && !companyName) {
@@ -356,10 +394,10 @@ export default function UIMPortalPage() {
               <div className="inline-flex items-center gap-2">
                 <span className="glow-badge rounded-full bg-[#0b1b3a]/90 px-3 py-0.5 text-[11px] font-semibold tracking-wide text-sky-300 flex items-center gap-1.5">
                   <Sparkles className="h-3 w-3 text-[#38bdf8]" />
-                  UIM SYSTEM • ROBIN API v1
+                  UWU • UIM PORTAL • ROBIN API v1
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-sky-200/80">
-                  Cardano Verifiable Credentials
+                  University Internship Verification System
                 </span>
               </div>
 
@@ -392,7 +430,7 @@ export default function UIMPortalPage() {
                     {checkingApi
                       ? "Connecting to Robin API..."
                       : robinStatus?.connected
-                      ? `Connected: ${robinStatus.company?.name}`
+                      ? `Robin API Gateway • Key: ${robinStatus.company?.name}`
                       : "Robin API Disconnected"}
                   </div>
                   <div className="text-[11px] text-sky-200/80 flex items-center gap-1">
@@ -491,7 +529,7 @@ export default function UIMPortalPage() {
                       Submit Completed Internship Service Letter
                     </h2>
                     <p className="text-sm text-slate-500 mt-1">
-                      Enter your internship details and Robin Service Letter UUID. UIM verifies authenticity directly against Robin&apos;s Cardano registry.
+                      Upload your Robin Service Letter PDF (auto-extracts ID &amp; SHA-256 hash) or enter the Letter UUID directly.
                     </p>
                   </div>
                 </div>
@@ -596,28 +634,13 @@ export default function UIMPortalPage() {
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 space-y-4">
+                    {/* Upload PDF First so it auto-fills Letter ID & Hash */}
                     <div className="space-y-1.5">
                       <label className="text-xs font-semibold uppercase tracking-wide text-[#0f3d8a]">
-                        Robin Service Letter ID (UUID) *
+                        1. Upload Service Letter PDF (Auto-Detects Letter ID &amp; SHA-256 Hash)
                       </label>
-                      <input
-                        type="text"
-                        placeholder="e.g. 64f7653d-3054-458f-acd1-77cca399deee"
-                        value={letterId}
-                        onChange={(e) => setLetterId(e.target.value)}
-                        className="w-full rounded-xl border border-sky-200 bg-sky-50/40 px-3.5 py-2.5 font-mono text-sm text-[#0b1b3a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] transition-all"
-                      />
-                      <p className="text-xs text-slate-500">
-                        Verified live via <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#0f3d8a]">POST /api/v1/verify</code>
-                      </p>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                        Service Letter PDF (Optional — SHA-256 Tamper Check)
-                      </label>
-                      <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 hover:border-[#0088eb] bg-slate-50/60 hover:bg-sky-50/30 px-4 py-3 cursor-pointer transition-colors">
-                        <div className="flex items-center gap-2.5 text-sm text-slate-600">
+                      <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-sky-300 hover:border-[#0088eb] bg-sky-50/40 hover:bg-sky-50/80 px-4 py-3 cursor-pointer transition-colors">
+                        <div className="flex items-center gap-2.5 text-sm text-slate-700">
                           <Upload className="h-4 w-4 text-[#0088eb]" />
                           <span>
                             {pdfFile ? pdfFile.name : "Choose Robin Service Letter PDF..."}
@@ -632,10 +655,55 @@ export default function UIMPortalPage() {
                         />
                       </label>
                       {pdfFile && computedHash && (
-                        <div className="rounded-xl bg-[#0b1b3a] text-sky-300 p-3 text-[11px] font-mono break-all">
-                          SHA-256: {computedHash}
+                        <div className="rounded-xl bg-[#0b1b3a] text-sky-300 p-3 text-[11px] font-mono break-all space-y-1">
+                          <div>SHA-256: {computedHash}</div>
+                          {autoDetectedSource === "uuid" && (
+                            <div className="text-emerald-400 font-sans font-semibold">
+                              ✓ Letter UUID automatically extracted from PDF!
+                            </div>
+                          )}
+                          {autoDetectedSource === "hash" && (
+                            <div className="text-sky-200 font-sans">
+                              ✓ PDF SHA-256 hash ready — Robin will verify directly by cryptographic file hash (Letter ID optional).
+                            </div>
+                          )}
                         </div>
                       )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                          2. Robin Service Letter ID (UUID){" "}
+                          {computedHash ? "(Optional when PDF uploaded)" : "*"}
+                        </label>
+                        {autoDetectedSource === "uuid" && (
+                          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            Auto-Assigned from PDF
+                          </span>
+                        )}
+                      </div>
+                      <input
+                        type="text"
+                        placeholder={
+                          computedHash
+                            ? "Auto-verifying via PDF SHA-256 hash (or paste UUID)..."
+                            : "e.g. 64f7653d-3054-458f-acd1-77cca399deee"
+                        }
+                        value={letterId}
+                        onChange={(e) => {
+                          setLetterId(e.target.value);
+                          setAutoDetectedSource(null);
+                        }}
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 font-mono text-sm text-[#0b1b3a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] transition-all"
+                      />
+                      <p className="text-xs text-slate-500">
+                        Verified live via{" "}
+                        <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#0f3d8a]">
+                          POST /api/v1/verify
+                        </code>{" "}
+                        using Letter ID, PDF SHA-256 hash, or both.
+                      </p>
                     </div>
                   </div>
 
@@ -907,7 +975,7 @@ export default function UIMPortalPage() {
                               </div>
                             </td>
                             <td className="py-4 px-5 font-mono text-xs text-slate-600">
-                              <div>{sub.letterId || "Hash-only check"}</div>
+                              <div>{sub.letterId || "Verified via PDF SHA-256"}</div>
                               {sub.cardanoTxHash && (
                                 <div className="text-[11px] text-[#0088eb] truncate max-w-[180px] mt-0.5">
                                   Tx: {sub.cardanoTxHash}
