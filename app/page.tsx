@@ -1,6 +1,27 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  Activity,
+  AlertTriangle,
+  Award,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  Code2,
+  FileCheck2,
+  FileText,
+  GraduationCap,
+  KeyRound,
+  LayoutDashboard,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Upload,
+  XCircle,
+} from "lucide-react";
 
 type VerifyStatus = "valid" | "revoked" | "tampered" | "not_found" | "error";
 
@@ -58,6 +79,8 @@ async function computeFileSha256(file: File): Promise<string> {
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+const SPRING_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function UIMPortalPage() {
   const [activeTab, setActiveTab] = useState<"submit" | "dashboard" | "api-inspector">("submit");
@@ -237,29 +260,29 @@ export default function UIMPortalPage() {
     switch (status) {
       case "valid":
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-600" />
+          <span className="vf-shine inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-400/40">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
             Verified on Cardano
           </span>
         );
       case "revoked":
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800 border border-red-300">
-            <span className="h-2 w-2 rounded-full bg-red-600" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-3 py-1 text-xs font-semibold text-red-700 border border-red-400/40">
+            <XCircle className="h-3.5 w-3.5 text-red-600" />
             Revoked by Company
           </span>
         );
       case "tampered":
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800 border border-orange-300">
-            <span className="h-2 w-2 rounded-full bg-orange-600" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-800 border border-amber-400/40">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
             Tampered / Hash Mismatch
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700 border border-slate-300">
-            <span className="h-2 w-2 rounded-full bg-slate-500" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-200/80 px-3 py-1 text-xs font-semibold text-slate-700 border border-slate-300">
+            <ShieldAlert className="h-3.5 w-3.5 text-slate-500" />
             Not Found on Robin
           </span>
         );
@@ -269,471 +292,673 @@ export default function UIMPortalPage() {
   const validCount = submissions.filter((s) => s.verificationStatus === "valid").length;
   const flaggedCount = submissions.filter((s) => s.verificationStatus !== "valid").length;
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Header */}
-      <header className="bg-slate-900 text-white border-b border-slate-800">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold tracking-wider uppercase">
-                UIM System
-              </span>
-              <span className="text-xs text-slate-400">
-                Powered by Robin Verifiable Credentials API v1
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight mt-1.5">
-              University Internship Management Portal
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Automated internship completion &amp; blockchain service letter verification
-            </p>
-          </div>
+  const tabs = [
+    {
+      id: "submit" as const,
+      label: "Student Submission",
+      icon: GraduationCap,
+    },
+    {
+      id: "dashboard" as const,
+      label: `Coordinator Registry (${submissions.length})`,
+      icon: LayoutDashboard,
+    },
+    {
+      id: "api-inspector" as const,
+      label: "Robin API Inspector",
+      icon: Code2,
+    },
+  ];
 
-          {/* Live Robin API Connection Pill */}
-          <div className="flex items-center gap-3 bg-slate-800/90 border border-slate-700 rounded-xl px-4 py-2.5">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full ${
-                    checkingApi
-                      ? "bg-amber-400 animate-pulse"
-                      : robinStatus?.connected
-                      ? "bg-emerald-400"
-                      : "bg-red-500"
-                  }`}
-                />
-                <span>
-                  {checkingApi
-                    ? "Connecting to Robin API..."
-                    : robinStatus?.connected
-                    ? `Robin API Connected (${robinStatus.company?.name})`
-                    : "Robin API Disconnected"}
+  return (
+    <div className="min-h-screen bg-[#f4f7fc] text-[#0b1b3a]">
+      {/* Robin Brand Hero Header */}
+      <header className="robin-hero-bg relative overflow-hidden text-white border-b border-sky-400/20">
+        <div className="robin-grid-overlay absolute inset-0 pointer-events-none opacity-60" />
+
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-7 pb-6 space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            {/* Title & Glowing Robin Badge */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: SPRING_EASE }}
+              className="space-y-2.5"
+            >
+              <div className="inline-flex items-center gap-2">
+                <span className="glow-badge rounded-full bg-[#0b1b3a]/90 px-3.5 py-1 text-xs font-semibold tracking-wide text-sky-300 flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#38bdf8]" />
+                  UIM SYSTEM • ROBIN API v1
+                </span>
+                <span className="hidden sm:inline-flex items-center gap-1 text-xs text-sky-200/80">
+                  Cardano Verifiable Credentials
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {robinStatus?.connected
-                  ? `Key: ${robinStatus.key?.name} • Scopes: ${robinStatus.key?.scopes.join(", ")}`
-                  : robinStatus?.error || "Check ROBIN_API_KEY in .env.local"}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadRobinStatus()}
-              className="text-xs bg-slate-700 hover:bg-slate-600 px-2.5 py-1.5 rounded-lg font-medium"
-            >
-              Ping
-            </button>
-          </div>
-        </div>
 
-        {/* Navigation Tabs */}
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto pb-0">
-          {[
-            { id: "submit", label: "1. Student Internship Submission" },
-            {
-              id: "dashboard",
-              label: `2. Coordinator Verification Dashboard (${submissions.length})`,
-            },
-            { id: "api-inspector", label: "3. Robin API Live Inspector" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id as typeof activeTab)}
-              className={`px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? "border-indigo-400 text-white bg-slate-800/50 rounded-t-lg"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
-              }`}
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                University Internship Management Portal
+              </h1>
+              <p className="text-xs sm:text-sm text-sky-100/75 max-w-2xl">
+                Automated student internship completion &amp; cryptographic service letter verification powered by Robin&apos;s REST API.
+              </p>
+            </motion.div>
+
+            {/* Live Robin API Status Pill */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.1, ease: SPRING_EASE }}
+              className="flex items-center justify-between sm:justify-start gap-4 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 px-4 py-3 shadow-lg"
             >
-              {tab.label}
-            </button>
-          ))}
+              <div className="flex items-center gap-3">
+                <div className="relative flex items-center justify-center">
+                  <span
+                    className={`h-3 w-3 rounded-full ${
+                      checkingApi
+                        ? "bg-amber-400 animate-pulse"
+                        : robinStatus?.connected
+                        ? "bg-emerald-400 vf-halo"
+                        : "bg-red-500"
+                    }`}
+                  />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-white flex items-center gap-1.5">
+                    {checkingApi
+                      ? "Connecting to Robin API..."
+                      : robinStatus?.connected
+                      ? `Connected: ${robinStatus.company?.name}`
+                      : "Robin API Disconnected"}
+                  </div>
+                  <div className="text-[11px] text-sky-200/80 flex items-center gap-1.5 mt-0.5">
+                    <KeyRound className="h-3 w-3 text-sky-300" />
+                    {robinStatus?.connected
+                      ? `${robinStatus.key?.name} (${robinStatus.key?.scopes.join(", ")})`
+                      : robinStatus?.error || "Check ROBIN_API_KEY in .env.local"}
+                  </div>
+                </div>
+              </div>
+
+              <motion.button
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                type="button"
+                onClick={() => void loadRobinStatus()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0088eb] hover:bg-[#0077d4] text-white px-3 py-1.5 text-xs font-semibold shadow-sm transition-colors"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checkingApi ? "animate-spin" : ""}`} />
+                Ping
+              </motion.button>
+            </motion.div>
+          </div>
+
+          {/* Animated Pill Navigation Bar (Gooey-inspired layoutId transition) */}
+          <nav className="flex flex-wrap gap-2 pt-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 ${
+                    isActive ? "text-[#0f3d8a]" : "text-sky-100/80 hover:text-white"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="uim-active-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-white shadow-md"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-2">
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-        {/* TAB 1: STUDENT INTERNSHIP SUBMISSION */}
-        {activeTab === "submit" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">
-                  Submit Completed Internship Service Letter
-                </h2>
-                <p className="text-sm text-slate-500 mt-1">
-                  Enter your internship details and the Robin Service Letter ID (or upload the issued PDF). UIM automatically verifies authenticity against Robin&apos;s Cardano registry.
-                </p>
-              </div>
+      {/* Main Content Area */}
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        <AnimatePresence mode="wait">
+          {/* TAB 1: STUDENT INTERNSHIP SUBMISSION */}
+          {activeTab === "submit" && (
+            <motion.div
+              key="tab-submit"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.45, ease: SPRING_EASE }}
+              className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+            >
+              {/* Form Card with Scanning Beam Overlay while Verifying */}
+              <div className="lg:col-span-2 relative overflow-hidden bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
+                {submitting && (
+                  <div className="robin-grid-overlay absolute inset-0 z-20 bg-white/80 backdrop-blur-[2px] flex flex-col items-center justify-center">
+                    <div className="vf-beam" />
+                    <div className="relative z-10 rounded-2xl bg-[#0b1b3a] text-white px-6 py-4 shadow-xl border border-sky-400/30 flex items-center gap-3">
+                      <RefreshCw className="h-5 w-5 text-[#38bdf8] animate-spin" />
+                      <div>
+                        <p className="text-sm font-semibold">
+                          Verifying Credential on Robin &amp; Cardano...
+                        </p>
+                        <p className="text-xs text-sky-300">
+                          Querying POST /api/v1/verify
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
-              {formError && (
-                <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                  {formError}
-                </div>
-              )}
-
-              <form onSubmit={handleSubmitInternship} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Student Registration ID *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. UWU/ICT/22/045"
-                      value={studentId}
-                      onChange={(e) => setStudentId(e.target.value)}
-                      required
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Student Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Thaksala Madhuwantha"
-                      value={studentName}
-                      onChange={(e) => setStudentName(e.target.value)}
-                      required
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Degree Program *
-                    </label>
-                    <input
-                      type="text"
-                      value={degreeProgram}
-                      onChange={(e) => setDegreeProgram(e.target.value)}
-                      required
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Duration (Months) *
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={24}
-                      value={durationMonths}
-                      onChange={(e) => setDurationMonths(Number(e.target.value))}
-                      required
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Host Company Name *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Areca Fountain (Pvt) Ltd"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      required
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Internship Role / Designation *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Software Engineering Intern"
-                      value={internshipRole}
-                      onChange={(e) => setInternshipRole(e.target.value)}
-                      required
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 space-y-4">
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-indigo-700">
-                      Robin Service Letter ID (UUID) *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
-                      value={letterId}
-                      onChange={(e) => setLetterId(e.target.value)}
-                      className="w-full rounded-xl border border-indigo-200 bg-indigo-50/30 px-3.5 py-2.5 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    />
-                    <p className="text-xs text-slate-500">
-                      Sent to <code className="bg-slate-100 px-1 rounded">POST /api/v1/verify</code> on the Robin platform.
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0088eb]">
+                      <FileCheck2 className="h-3.5 w-3.5" />
+                      Step 1 • Credential Verification
+                    </span>
+                    <h2 className="text-xl font-bold text-[#0b1b3a] mt-1">
+                      Submit Completed Internship Service Letter
+                    </h2>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Enter your internship details and Robin Service Letter UUID. UIM verifies authenticity directly against Robin&apos;s Cardano registry.
                     </p>
                   </div>
-
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-semibold uppercase text-slate-600">
-                      Upload Service Letter PDF (Optional — Enables SHA-256 Tamper Check)
-                    </label>
-                    <input
-                      type="file"
-                      accept=".pdf"
-                      onChange={handleFileChange}
-                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white"
-                    />
-                    {pdfFile && computedHash && (
-                      <div className="rounded-lg bg-slate-100 p-2.5 text-xs font-mono break-all text-slate-700">
-                        SHA-256: {computedHash}
-                      </div>
-                    )}
-                  </div>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full sm:w-auto rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-6 py-3 text-sm font-semibold text-white shadow-xs transition-colors"
-                >
-                  {submitting
-                    ? "Verifying via Robin API..."
-                    : "Verify with Robin & Submit Internship"}
-                </button>
-              </form>
-            </div>
+                {formError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center gap-2.5"
+                  >
+                    <XCircle className="h-4 w-4 shrink-0 text-red-600" />
+                    <span>{formError}</span>
+                  </motion.div>
+                )}
 
-            {/* Right Column: Live Verification Result & Quick Pick Letters */}
-            <div className="space-y-5">
-              {latestResult && (
-                <div
-                  className={`rounded-2xl border p-5 shadow-xs space-y-3 ${
-                    latestResult.verificationStatus === "valid"
-                      ? "bg-emerald-50 border-emerald-300"
-                      : "bg-red-50 border-red-300"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                      Robin API Response
-                    </span>
-                    {renderStatusBadge(latestResult.verificationStatus)}
+                <form onSubmit={handleSubmitInternship} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Student Registration ID *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. UWU/ICT/22/045"
+                        value={studentId}
+                        onChange={(e) => setStudentId(e.target.value)}
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] focus:border-transparent transition-all"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Student Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Thaksala Madhuwantha"
+                        value={studentName}
+                        onChange={(e) => setStudentName(e.target.value)}
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] focus:border-transparent transition-all"
+                      />
+                    </div>
                   </div>
-                  <p className="text-sm font-medium text-slate-900">
-                    {latestResult.verificationMessage}
-                  </p>
-                  {latestResult.robinVerifiedCompany && (
-                    <div className="bg-white/80 rounded-xl p-3 text-xs space-y-1 border">
-                      <div>
-                        <span className="text-slate-500">Issued By:</span>{" "}
-                        <strong>{latestResult.robinVerifiedCompany}</strong>
-                      </div>
-                      {latestResult.cardanoTxHash && (
-                        <div className="font-mono break-all text-[11px] text-slate-600">
-                          Tx: {latestResult.cardanoTxHash}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Degree Program *
+                      </label>
+                      <input
+                        type="text"
+                        value={degreeProgram}
+                        onChange={(e) => setDegreeProgram(e.target.value)}
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] focus:border-transparent transition-all"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Duration (Months) *
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={24}
+                        value={durationMonths}
+                        onChange={(e) => setDurationMonths(Number(e.target.value))}
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] focus:border-transparent transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Host Company Name *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. UTM Dev"
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] focus:border-transparent transition-all"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Internship Role / Designation *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Software Engineering Intern"
+                        value={internshipRole}
+                        onChange={(e) => setInternshipRole(e.target.value)}
+                        required
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] focus:border-transparent transition-all"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 space-y-4">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-[#0f3d8a]">
+                        Robin Service Letter ID (UUID) *
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 64f7653d-3054-458f-acd1-77cca399deee"
+                        value={letterId}
+                        onChange={(e) => setLetterId(e.target.value)}
+                        className="w-full rounded-xl border border-sky-200 bg-sky-50/40 px-3.5 py-2.5 font-mono text-sm text-[#0b1b3a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0088eb] transition-all"
+                      />
+                      <p className="text-xs text-slate-500">
+                        Verified live via <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#0f3d8a]">POST /api/v1/verify</code>
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                        Service Letter PDF (Optional — SHA-256 Tamper Check)
+                      </label>
+                      <label className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 hover:border-[#0088eb] bg-slate-50/60 hover:bg-sky-50/30 px-4 py-3 cursor-pointer transition-colors">
+                        <div className="flex items-center gap-2.5 text-sm text-slate-600">
+                          <Upload className="h-4 w-4 text-[#0088eb]" />
+                          <span>
+                            {pdfFile ? pdfFile.name : "Choose Robin Service Letter PDF..."}
+                          </span>
+                        </div>
+                        <span className="text-xs font-semibold text-[#0088eb]">Browse</span>
+                        <input
+                          type="file"
+                          accept=".pdf"
+                          onChange={handleFileChange}
+                          className="hidden"
+                        />
+                      </label>
+                      {pdfFile && computedHash && (
+                        <div className="rounded-xl bg-[#0b1b3a] text-sky-300 p-3 text-[11px] font-mono break-all">
+                          SHA-256: {computedHash}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-              )}
+                  </div>
 
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
-                <h3 className="text-sm font-bold text-slate-900">
-                  Quick-Fill from Robin API
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Letters fetched live via <code className="bg-slate-100 px-1 rounded">GET /api/v1/letters</code>. Click one to auto-fill the form for testing:
-                </p>
+                  <motion.button
+                    whileHover={{ scale: 1.015 }}
+                    whileTap={{ scale: 0.985 }}
+                    type="submit"
+                    disabled={submitting}
+                    className="vf-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0f3d8a] to-[#0088eb] hover:from-[#0c3273] hover:to-[#0077d4] disabled:opacity-50 px-7 py-3 text-sm font-semibold text-white shadow-md shadow-sky-900/15 transition-all"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    {submitting
+                      ? "Verifying via Robin API..."
+                      : "Verify with Robin & Submit"}
+                    <ChevronRight className="h-4 w-4" />
+                  </motion.button>
+                </form>
+              </div>
 
-                {robinStatus?.recentLetters && robinStatus.recentLetters.length > 0 ? (
-                  <div className="space-y-2 max-h-80 overflow-y-auto">
-                    {robinStatus.recentLetters.map((item) => (
-                      <div
-                        key={item.id}
-                        className="rounded-xl border border-slate-200 p-3 hover:border-indigo-300 transition-colors space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-900 truncate">
-                            {item.employeeName || "Unnamed Recipient"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleCopyAndUseLetter(item.id, item.employeeName, item.position)
-                            }
-                            className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2.5 py-1 rounded-lg shrink-0"
-                          >
-                            {copiedId === item.id ? "Filled ✓" : "Use ID"}
-                          </button>
-                        </div>
-                        {item.position && (
-                          <div className="text-xs text-slate-600">{item.position}</div>
-                        )}
-                        <div className="font-mono text-[11px] text-slate-400 truncate">
-                          {item.id}
+              {/* Right Column: Robin Stamp Result & Quick-Fill Drawer */}
+              <div className="space-y-5">
+                <AnimatePresence>
+                  {latestResult && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ duration: 0.45, ease: SPRING_EASE }}
+                      className={`relative overflow-hidden rounded-3xl border p-5 shadow-sm space-y-3.5 ${
+                        latestResult.verificationStatus === "valid"
+                          ? "bg-emerald-50/90 border-emerald-300 vf-card-glow"
+                          : "bg-red-50/90 border-red-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                          Robin API Verification
+                        </span>
+                        {renderStatusBadge(latestResult.verificationStatus)}
+                      </div>
+
+                      {/* Official Stamp Badge */}
+                      <div className="flex items-center justify-between gap-3 pt-1">
+                        <p className="text-sm font-medium text-slate-800 leading-snug">
+                          {latestResult.verificationMessage}
+                        </p>
+                        <div
+                          className={`vf-stamp shrink-0 rounded-xl border-2 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest ${
+                            latestResult.verificationStatus === "valid"
+                              ? "border-emerald-600 text-emerald-700 bg-white/80"
+                              : "border-red-600 text-red-700 bg-white/80"
+                          }`}
+                        >
+                          {latestResult.verificationStatus === "valid"
+                            ? "AUTHENTIC"
+                            : latestResult.verificationStatus.toUpperCase()}
                         </div>
                       </div>
-                    ))}
+
+                      {latestResult.robinVerifiedCompany && (
+                        <div className="bg-white/90 rounded-2xl p-3.5 text-xs space-y-1.5 border border-slate-200/80">
+                          <div className="flex items-center gap-1.5 text-slate-700">
+                            <Building2 className="h-3.5 w-3.5 text-[#0088eb]" />
+                            <span>Issued By:</span>
+                            <strong className="text-[#0b1b3a]">
+                              {latestResult.robinVerifiedCompany}
+                            </strong>
+                          </div>
+                          {latestResult.cardanoTxHash && (
+                            <div className="font-mono break-all text-[11px] text-[#0f3d8a] bg-sky-50 rounded-lg p-2">
+                              Tx: {latestResult.cardanoTxHash}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Quick-Fill Card */}
+                <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-3.5">
+                  <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 rounded-xl bg-sky-50 text-[#0088eb] flex items-center justify-center">
+                      <FileText className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#0b1b3a]">
+                        Quick-Fill from Robin API
+                      </h3>
+                      <p className="text-[11px] text-slate-500">
+                        Live feed from <code>GET /api/v1/letters</code>
+                      </p>
+                    </div>
+                  </div>
+
+                  {robinStatus?.recentLetters && robinStatus.recentLetters.length > 0 ? (
+                    <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                      {robinStatus.recentLetters.map((item, idx) => (
+                        <motion.div
+                          key={item.id}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: idx * 0.05, ease: SPRING_EASE }}
+                          className="group rounded-2xl border border-slate-200/90 p-3.5 hover:border-[#0088eb] hover:bg-sky-50/30 transition-all space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#0b1b3a] truncate">
+                              {item.employeeName || "Unnamed Recipient"}
+                            </span>
+                            <motion.button
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.95 }}
+                              type="button"
+                              onClick={() =>
+                                handleCopyAndUseLetter(item.id, item.employeeName, item.position)
+                              }
+                              className="text-[11px] font-semibold bg-[#0f3d8a] text-white hover:bg-[#0088eb] px-3 py-1 rounded-full shrink-0 transition-colors"
+                            >
+                              {copiedId === item.id ? "Filled ✓" : "Use ID"}
+                            </motion.button>
+                          </div>
+                          {item.position && (
+                            <div className="text-xs text-slate-600">{item.position}</div>
+                          )}
+                          <div className="font-mono text-[11px] text-slate-400 truncate">
+                            {item.id}
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-slate-50 border border-dashed border-slate-300 p-4 text-xs text-slate-500">
+                      No letters returned yet. Issue a letter in Robin or paste any Robin Letter UUID directly into the form.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {/* TAB 2: COORDINATOR DASHBOARD */}
+          {activeTab === "dashboard" && (
+            <motion.div
+              key="tab-dashboard"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.45, ease: SPRING_EASE }}
+              className="space-y-6"
+            >
+              {/* KPI Stat Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Total Submissions
+                    </p>
+                    <p className="text-3xl font-bold text-[#0b1b3a] mt-1">
+                      {submissions.length}
+                    </p>
+                  </div>
+                  <div className="h-12 w-12 rounded-2xl bg-sky-50 text-[#0f3d8a] flex items-center justify-center">
+                    <Award className="h-6 w-6" />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
+                      Cardano Verified
+                    </p>
+                    <p className="text-3xl font-bold text-emerald-700 mt-1">{validCount}</p>
+                  </div>
+                  <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-red-600">
+                      Flagged / Revoked
+                    </p>
+                    <p className="text-3xl font-bold text-red-700 mt-1">{flaggedCount}</p>
+                  </div>
+                  <div className="h-12 w-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+                    <ShieldAlert className="h-6 w-6" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Registry Table */}
+              <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+                <div className="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-[#0b1b3a]">
+                      Student Internship Verification Registry
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Click &ldquo;Re-Verify&rdquo; on any row to query Robin&apos;s live Cardano state for revocations.
+                    </p>
+                  </div>
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.97 }}
+                    type="button"
+                    onClick={() => void loadSubmissions()}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold border border-slate-200 rounded-full px-4 py-2 hover:bg-slate-50 transition-colors"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5 text-[#0088eb]" />
+                    Refresh List
+                  </motion.button>
+                </div>
+
+                {loadingSubmissions ? (
+                  <div className="p-10 text-center text-sm text-slate-500">
+                    Loading internship records...
+                  </div>
+                ) : submissions.length === 0 ? (
+                  <div className="p-12 text-center text-sm text-slate-500">
+                    No student submissions yet. Switch to Student Submission to verify an internship letter.
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-4 text-xs text-slate-500">
-                    No letters returned yet. Issue a letter in Robin or paste any Robin Letter UUID directly into the form.
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50/90 border-b border-slate-200/80 text-[11px] uppercase tracking-wider text-slate-500">
+                          <th className="py-3.5 px-5 font-semibold">Student</th>
+                          <th className="py-3.5 px-5 font-semibold">Company &amp; Role</th>
+                          <th className="py-3.5 px-5 font-semibold">Robin Letter ID</th>
+                          <th className="py-3.5 px-5 font-semibold">Verification Status</th>
+                          <th className="py-3.5 px-5 font-semibold text-right">Live Check</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {submissions.map((sub, i) => (
+                          <tr
+                            key={sub.id}
+                            style={{ "--i": i } as React.CSSProperties}
+                            className="vf-row hover:bg-sky-50/30 transition-colors"
+                          >
+                            <td className="py-4 px-5">
+                              <div className="font-semibold text-[#0b1b3a]">{sub.studentName}</div>
+                              <div className="text-xs text-slate-500">
+                                {sub.studentId} • {sub.degreeProgram}
+                              </div>
+                            </td>
+                            <td className="py-4 px-5">
+                              <div className="font-medium text-[#0b1b3a]">
+                                {sub.robinVerifiedCompany || sub.companyName}
+                              </div>
+                              <div className="text-xs text-slate-500">
+                                {sub.internshipRole} ({sub.durationMonths} mos)
+                              </div>
+                            </td>
+                            <td className="py-4 px-5 font-mono text-xs text-slate-600">
+                              <div>{sub.letterId || "Hash-only check"}</div>
+                              {sub.cardanoTxHash && (
+                                <div className="text-[11px] text-[#0088eb] truncate max-w-[180px] mt-0.5">
+                                  Tx: {sub.cardanoTxHash}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-4 px-5 space-y-1.5">
+                              {renderStatusBadge(sub.verificationStatus)}
+                              <p className="text-[11px] text-slate-500 max-w-xs leading-relaxed">
+                                {sub.verificationMessage}
+                              </p>
+                            </td>
+                            <td className="py-4 px-5 text-right">
+                              <motion.button
+                                whileHover={{ scale: 1.04 }}
+                                whileTap={{ scale: 0.96 }}
+                                type="button"
+                                disabled={reverifyingId === sub.id}
+                                onClick={() => void handleReverify(sub.id)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 hover:bg-[#0088eb] text-[#0f3d8a] hover:text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors"
+                              >
+                                <RefreshCw
+                                  className={`h-3 w-3 ${
+                                    reverifyingId === sub.id ? "animate-spin" : ""
+                                  }`}
+                                />
+                                {reverifyingId === sub.id ? "Checking..." : "Re-Verify"}
+                              </motion.button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* TAB 2: COORDINATOR DASHBOARD */}
-        {activeTab === "dashboard" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white rounded-2xl border p-5 shadow-2xs">
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  Total Submissions
-                </p>
-                <p className="text-3xl font-bold text-slate-900 mt-1">{submissions.length}</p>
-              </div>
-              <div className="bg-white rounded-2xl border p-5 shadow-2xs">
-                <p className="text-xs font-semibold uppercase text-emerald-600">
-                  Blockchain Verified
-                </p>
-                <p className="text-3xl font-bold text-emerald-700 mt-1">{validCount}</p>
-              </div>
-              <div className="bg-white rounded-2xl border p-5 shadow-2xs">
-                <p className="text-xs font-semibold uppercase text-red-600">
-                  Flagged / Revoked / Invalid
-                </p>
-                <p className="text-3xl font-bold text-red-700 mt-1">{flaggedCount}</p>
-              </div>
-            </div>
+          {/* TAB 3: ROBIN API LIVE INSPECTOR */}
+          {activeTab === "api-inspector" && (
+            <motion.div
+              key="tab-inspector"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              transition={{ duration: 0.45, ease: SPRING_EASE }}
+              className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-11 w-11 rounded-2xl bg-[#0f3d8a] text-white flex items-center justify-center">
+                    <Activity className="h-5 w-5 text-sky-300" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0b1b3a]">
+                      Robin Public REST API Integration Inspector
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500">
+                      Live JSON response from{" "}
+                      <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#0f3d8a]">
+                        GET /api/v1/me
+                      </code>{" "}
+                      &amp;{" "}
+                      <code className="bg-slate-100 px-1.5 py-0.5 rounded text-[#0f3d8a]">
+                        GET /api/v1/letters
+                      </code>
+                    </p>
+                  </div>
+                </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="px-6 py-4 border-b flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    Student Internship Verification Registry
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Click &ldquo;Re-Verify&rdquo; on any row to query Robin&apos;s live Cardano state for revocations.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void loadSubmissions()}
-                  className="text-xs font-semibold border rounded-lg px-3 py-1.5 hover:bg-slate-50"
-                >
-                  Refresh List
-                </button>
-              </div>
-
-              {loadingSubmissions ? (
-                <div className="p-8 text-center text-sm text-slate-500">
-                  Loading internship records...
-                </div>
-              ) : submissions.length === 0 ? (
-                <div className="p-10 text-center text-sm text-slate-500">
-                  No student submissions yet. Go to Tab 1 to submit and verify an internship letter.
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm border-collapse">
-                    <thead>
-                      <tr className="bg-slate-100/80 border-b text-xs uppercase text-slate-600">
-                        <th className="py-3 px-4 font-semibold">Student</th>
-                        <th className="py-3 px-4 font-semibold">Company &amp; Role</th>
-                        <th className="py-3 px-4 font-semibold">Robin Letter ID</th>
-                        <th className="py-3 px-4 font-semibold">Verification Status</th>
-                        <th className="py-3 px-4 font-semibold text-right">Live Check</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {submissions.map((sub) => (
-                        <tr key={sub.id} className="hover:bg-slate-50">
-                          <td className="py-3.5 px-4">
-                            <div className="font-semibold text-slate-900">{sub.studentName}</div>
-                            <div className="text-xs text-slate-500">
-                              {sub.studentId} • {sub.degreeProgram}
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="font-medium text-slate-900">
-                              {sub.robinVerifiedCompany || sub.companyName}
-                            </div>
-                            <div className="text-xs text-slate-500">
-                              {sub.internshipRole} ({sub.durationMonths} mos)
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4 font-mono text-xs text-slate-600">
-                            <div>{sub.letterId || "Hash-only check"}</div>
-                            {sub.cardanoTxHash && (
-                              <div className="text-[11px] text-indigo-600 truncate max-w-[180px]">
-                                Tx: {sub.cardanoTxHash}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 space-y-1">
-                            {renderStatusBadge(sub.verificationStatus)}
-                            <p className="text-[11px] text-slate-500 max-w-xs">
-                              {sub.verificationMessage}
-                            </p>
-                          </td>
-                          <td className="py-3.5 px-4 text-right">
-                            <button
-                              type="button"
-                              disabled={reverifyingId === sub.id}
-                              onClick={() => void handleReverify(sub.id)}
-                              className="rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-                            >
-                              {reverifyingId === sub.id ? "Checking..." : "Re-Verify"}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: ROBIN API LIVE INSPECTOR */}
-        {activeTab === "api-inspector" && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">
-                    Robin Public REST API Integration Details
-                  </h2>
-                  <p className="text-sm text-slate-500">
-                    Live response payload from <code className="bg-slate-100 px-1.5 py-0.5 rounded">GET /api/v1/me</code> and <code className="bg-slate-100 px-1.5 py-0.5 rounded">GET /api/v1/letters</code>
-                  </p>
-                </div>
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={() => void loadRobinStatus()}
-                  className="rounded-xl bg-slate-900 text-white px-4 py-2 text-xs font-semibold hover:bg-slate-800"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#0f3d8a] hover:bg-[#0088eb] text-white px-5 py-2.5 text-xs font-semibold shadow-sm transition-colors"
                 >
+                  <RefreshCw className={`h-3.5 w-3.5 ${checkingApi ? "animate-spin" : ""}`} />
                   Re-Test Connection
-                </button>
+                </motion.button>
               </div>
 
-              <pre className="bg-slate-950 text-emerald-400 rounded-xl p-4 text-xs overflow-x-auto leading-relaxed">
-                {JSON.stringify(robinStatus, null, 2)}
-              </pre>
-            </div>
-          </div>
-        )}
+              <div className="rounded-2xl bg-[#07132b] border border-sky-900/60 p-5 overflow-x-auto">
+                <pre className="text-sky-300 text-xs font-mono leading-relaxed">
+                  {JSON.stringify(robinStatus, null, 2)}
+                </pre>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </main>
     </div>
   );
