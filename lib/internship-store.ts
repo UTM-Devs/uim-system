@@ -22,7 +22,10 @@ export interface InternshipSubmission {
   lastCheckedAt: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR =
+  process.env.VERCEL || process.env.NETLIFY
+    ? path.join("/tmp", "uim-data")
+    : path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "submissions.json");
 
 async function ensureDataFile() {
