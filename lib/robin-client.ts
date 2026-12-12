@@ -42,26 +42,29 @@ export interface RobinLetterItem {
   verifyUrl?: string;
 }
 
-function getRobinConfig() {
-  const baseUrl = (process.env.ROBIN_API_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
-  const apiKey = (process.env.ROBIN_API_KEY || "").trim();
-
-  if (!apiKey) {
-    throw new Error(
-      "ROBIN_API_KEY is missing in .env.local. Generate an API key from Robin (/dashboard/api) and add it to .env.local."
-    );
-  }
-
-  return { baseUrl, apiKey };
+function getRobinBaseUrl() {
+  return (process.env.ROBIN_API_BASE_URL || "https://robin-weld-nine.vercel.app").replace(
+    /\/+$/,
+    ""
+  );
 }
 
-export async function fetchRobinCompanyInfo(): Promise<RobinMeResponse> {
-  const { baseUrl, apiKey } = getRobinConfig();
+function assertApiKey(apiKey: string) {
+  const cleanKey = apiKey.trim();
+  if (!cleanKey) {
+    throw new Error("University Robin API Key is not configured.");
+  }
+  return cleanKey;
+}
+
+export async function fetchRobinCompanyInfo(apiKey: string): Promise<RobinMeResponse> {
+  const baseUrl = getRobinBaseUrl();
+  const cleanKey = assertApiKey(apiKey);
 
   const res = await fetch(`${baseUrl}/api/v1/me`, {
     method: "GET",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cleanKey}`,
     },
     cache: "no-store",
   });
@@ -74,17 +77,21 @@ export async function fetchRobinCompanyInfo(): Promise<RobinMeResponse> {
   return data as RobinMeResponse;
 }
 
-export async function verifyInternshipLetterWithRobin(input: {
-  letterId?: string;
-  hash?: string;
-}): Promise<RobinVerifyResponse> {
-  const { baseUrl, apiKey } = getRobinConfig();
+export async function verifyInternshipLetterWithRobin(
+  apiKey: string,
+  input: {
+    letterId?: string;
+    hash?: string;
+  }
+): Promise<RobinVerifyResponse> {
+  const baseUrl = getRobinBaseUrl();
+  const cleanKey = assertApiKey(apiKey);
 
   const res = await fetch(`${baseUrl}/api/v1/verify`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cleanKey}`,
     },
     body: JSON.stringify(input),
     cache: "no-store",
@@ -92,29 +99,37 @@ export async function verifyInternshipLetterWithRobin(input: {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message || data?.error || `Robin Verify API error (${res.status})`);
+    throw new Error(
+      data?.error?.message || data?.error || `Robin Verify API error (${res.status})`
+    );
   }
 
   return data as RobinVerifyResponse;
 }
 
-export async function fetchRobinIssuedLetters(limit = 10): Promise<{
+export async function fetchRobinIssuedLetters(
+  apiKey: string,
+  limit = 10
+): Promise<{
   data: RobinLetterItem[];
   total: number;
 }> {
-  const { baseUrl, apiKey } = getRobinConfig();
+  const baseUrl = getRobinBaseUrl();
+  const cleanKey = assertApiKey(apiKey);
 
   const res = await fetch(`${baseUrl}/api/v1/letters?limit=${limit}&page=1`, {
     method: "GET",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${cleanKey}`,
     },
     cache: "no-store",
   });
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message || data?.error || `Robin Letters API error (${res.status})`);
+    throw new Error(
+      data?.error?.message || data?.error || `Robin Letters API error (${res.status})`
+    );
   }
 
   return {

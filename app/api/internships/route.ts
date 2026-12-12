@@ -1,20 +1,53 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   clearAllSubmissions,
   getAllSubmissions,
+  getUniversityProfile,
   saveSubmission,
   type InternshipSubmission,
 } from "@/lib/internship-store";
 import { verifyInternshipLetterWithRobin } from "@/lib/robin-client";
 
 export async function GET() {
-  const submissions = await getAllSubmissions();
-  return NextResponse.json({ submissions });
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const submissions = await getAllSubmissions(supabase, user.id);
+    return NextResponse.json({ submissions });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to load submissions";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
 
 export async function POST(req: Request) {
   try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const profile = await getUniversityProfile(supabase, user.id, user.email || "");
+    if (!profile.robinApiKey) {
+      return NextResponse.json(
+        { error: "Please configure your University Robin API Key first." },
+        { status: 400 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
 
     const studentId = String(body.studentId || "").trim();
@@ -33,7 +66,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const verifyResult = await verifyInternshipLetterWithRobin({
+    const verifyResult = await verifyInternshipLetterWithRobin(profile.robinApiKey, {
       letterId: letterId || undefined,
       hash: pdfHash || undefined,
     });
@@ -59,9 +92,9 @@ export async function POST(req: Request) {
       lastCheckedAt: now,
     };
 
-    await saveSubmission(submission);
+    const saved = await saveSubmission(supabase, user.id, submission);
 
-    return NextResponse.json({ submission, verifyResult }, { status: 201 });
+    return NextResponse.json({ submission: saved, verifyResult }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to verify internship letter";
     return NextResponse.json({ error: message }, { status: 500 });
@@ -70,7 +103,16 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   try {
-    await clearAllSubmissions();
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    await clearAllSubmissions(supabase, user.id);
     return NextResponse.json({ cleared: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to clear submissions";
